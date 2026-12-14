@@ -3,6 +3,7 @@ import wsTransport from '@colyseus/ws-transport';
 import http from 'http';
 import { ArenaRoom } from './rooms/arena-room.js';
 import { CustomRoom } from './rooms/custom-room.js';
+import { TrainingRoom } from './rooms/training-room.js';
 
 const { Server } = colyseus;
 const { WebSocketTransport } = wsTransport;
@@ -24,10 +25,11 @@ async function main() {
 
   gameServer.define('arena', ArenaRoom);       // Quick Match
   gameServer.define('custom', CustomRoom);     // Custom Room
+  gameServer.define('training', TrainingRoom); // Freeplay
 
   gameServer.listen(PORT, HOST);
   console.log(`[Rocket Arena] Server listening on ws://${HOST}:${PORT}`);
-  console.log(`[Rocket Arena] Rooms: arena (quick match), custom (custom room)`);
+  console.log(`[Rocket Arena] Rooms: arena (quick match), custom (custom room), training (freeplay)`);
 }
 
 main().catch(console.error);

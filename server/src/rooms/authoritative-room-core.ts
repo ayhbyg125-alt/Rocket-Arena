@@ -1108,6 +1108,7 @@ export class AuthoritativeRoomCore<TWorld, TCar, TBall> {
       this.initialCountdownStartedAtBoundary = false;
       mutationResults.push(...this.drainMutationQueue());
       this.reconcileQuickCountdownGate();
+      this.reconcileTrainingFreePlayGate();
       if (this.lifecycleValue !== 'ready' || this.stateValue === null || this.worldBundle === null) {
         break;
       }
@@ -1783,6 +1784,30 @@ export class AuthoritativeRoomCore<TWorld, TCar, TBall> {
       && !exactBalancedRoster
     ) {
       this.commitMatchFlowState(cancelInitialCountdown(flow, this.matchFlowConfig));
+    }
+  }
+
+  /** Training begins free play as soon as its sole player and world are ready. */
+  private reconcileTrainingFreePlayGate(): void {
+    if (this.policy.mode !== 'training') return;
+    const state = this.stateValue;
+    const flow = this.matchFlowStateValue;
+    if (
+      this.lifecycleValue !== 'ready'
+      || state === null
+      || flow === null
+      || flow.phase !== 'waiting'
+      || state.occupancy.total !== this.policy.totalCapacity
+    ) {
+      return;
+    }
+
+    const placement = this.beginFreePlayAtBoundary();
+    if (!placement.ok) {
+      this.logger.error(
+        `[AuthoritativeRoomCore] Training free play preparation failed roomId=${this.roomId}: ${placement.message}`,
+        placement.cause,
+      );
     }
   }
 

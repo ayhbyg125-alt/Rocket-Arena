@@ -577,7 +577,9 @@ function commitPreparedAcceptance(
 }
 
 function requireRoomMode(explicitMode: RoomMode | undefined): RoomMode {
-  if (explicitMode === 'quick' || explicitMode === 'custom') return explicitMode;
+  if (explicitMode === 'quick' || explicitMode === 'custom' || explicitMode === 'training') {
+    return explicitMode;
+  }
   throw new TypeError('State listener requires the explicit joined room mode.');
 }
 

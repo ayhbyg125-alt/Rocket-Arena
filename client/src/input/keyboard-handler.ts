@@ -11,6 +11,7 @@ import {
 const controller = new InputController();
 let activeRoom: Room | null = null;
 let inputSuspended = false;
+let touchInput: ReturnType<typeof sampleFromGamepad> = NEUTRAL_GAMEPAD;
 
 function nowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -37,7 +38,10 @@ function forceNeutralSync(): void {
 export function setInputSuspended(suspended: boolean): void {
   if (inputSuspended === suspended) return;
   inputSuspended = suspended;
-  if (suspended) forceNeutralSync();
+  if (suspended) {
+    touchInput = NEUTRAL_GAMEPAD;
+    forceNeutralSync();
+  }
 }
 
 export function isInputSuspended(): boolean {
@@ -57,6 +61,12 @@ export function setAxisInversion(inversion: Partial<AxisInversion>): void {
 
 export function getAxisInversion(): AxisInversion {
   return controller.getAxisInversion();
+}
+
+/** Adopt the latest virtual-stick and touchscreen-button state. */
+export function setTouchInput(sample: ReturnType<typeof sampleFromGamepad>): void {
+  touchInput = sample;
+  pollGamepad();
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -100,11 +110,24 @@ export function getCurrentInputCommandV2(): Readonly<InputCommandV2> {
 
 /** Read the first connected standard-mapping controller, if any. */
 function pollGamepad(): void {
-  if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
-  const pad = Array.from(navigator.getGamepads()).find(
+  const pads = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
+    ? Array.from(navigator.getGamepads())
+    : [];
+  const pad = pads.find(
     (candidate) => candidate !== null && candidate.connected && candidate.mapping === 'standard',
   );
-  controller.setGamepad(pad && !inputSuspended ? sampleFromGamepad(pad) : NEUTRAL_GAMEPAD);
+  const gamepad = pad ? sampleFromGamepad(pad) : NEUTRAL_GAMEPAD;
+  controller.setGamepad(inputSuspended ? NEUTRAL_GAMEPAD : {
+    stickX: touchInput.stickX || gamepad.stickX,
+    stickY: touchInput.stickY || gamepad.stickY,
+    throttle: touchInput.throttle || gamepad.throttle,
+    jump: touchInput.jump || gamepad.jump,
+    boost: touchInput.boost || gamepad.boost,
+    powerslide: touchInput.powerslide || gamepad.powerslide,
+    camera: touchInput.camera || gamepad.camera,
+    rollLeft: touchInput.rollLeft || gamepad.rollLeft,
+    rollRight: touchInput.rollRight || gamepad.rollRight,
+  });
 }
 
 /** Send current input when changed, on room entry, or on the input heartbeat. */

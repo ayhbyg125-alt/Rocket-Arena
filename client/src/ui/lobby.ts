@@ -2,6 +2,7 @@ import {
   joinArena,
   createCustomRoom,
   joinCustomRoom,
+  createTrainingRoom,
   getClient,
   getJoinedRoomMode,
 } from '../networking/client.js';
@@ -88,6 +89,7 @@ function showMainMenu(): void {
           aria-describedby="lobby-status"
         >
         <button id="lobby-quick" class="btn-primary" type="button">Quick Match</button>
+        <button id="lobby-freeplay" class="btn-accent" type="button">Freeplay</button>
         <button id="lobby-custom-toggle" class="btn-secondary" type="button">Custom Room</button>
       </div>
       <p class="lobby-status" id="lobby-status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -98,6 +100,7 @@ function showMainMenu(): void {
   nameInput.value = currentPlayerName;
 
   document.getElementById('lobby-quick')!.addEventListener('click', handleQuickMatch);
+  document.getElementById('lobby-freeplay')!.addEventListener('click', handleFreeplay);
   document.getElementById('lobby-custom-toggle')!.addEventListener('click', () => {
     getPlayerName();
     showCustomScreen();
@@ -193,6 +196,26 @@ async function handleQuickMatch(): Promise<void> {
     showWaitingRoom(room);
   } catch (error: unknown) {
     setStatus(status, `Error: ${getErrorMessage(error, 'Connection failed')}`, true);
+  } finally {
+    setActionPending(actions, button, false, '');
+  }
+}
+
+async function handleFreeplay(): Promise<void> {
+  const button = document.getElementById('lobby-freeplay') as HTMLButtonElement;
+  if (button.disabled) return;
+
+  const actions = document.getElementById('lobby-main-actions')!;
+  const status = document.getElementById('lobby-status')!;
+  setStatus(status, 'Starting freeplay...');
+  setActionPending(actions, button, true, 'Starting...');
+  try {
+    const room = await createTrainingRoom(getPlayerName());
+    currentRoom = room;
+    if (scene) setupStateListener(room, scene, { roomMode: getJoinedRoomMode(room) });
+    showTrainingRoom(room);
+  } catch (error: unknown) {
+    setStatus(status, `Error: ${getErrorMessage(error, 'Could not start freeplay')}`, true);
   } finally {
     setActionPending(actions, button, false, '');
   }
@@ -336,6 +359,31 @@ function showWaitingRoom(room: Room): void {
       hideLobby();
       onJoinCallback?.(room);
     }
+  });
+}
+
+function showTrainingRoom(room: Room): void {
+  clearAcceptedLobbyUpdates();
+  lobbyEl.innerHTML = `
+    <div class="lobby-card waiting-card">
+      <h2>Freeplay</h2>
+      <p class="waiting-text" id="waiting-text">Preparing your arena...</p>
+      <button class="btn-danger" id="leave-room" type="button">Leave Freeplay</button>
+      <p class="lobby-status" id="lobby-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+  `;
+  document.getElementById('leave-room')!.addEventListener('click', () => {
+    room.leave();
+    currentRoom = null;
+    showMainMenu();
+  });
+
+  let joined = false;
+  observeAcceptedRoom(room, (snapshot) => {
+    if (snapshot.phase !== 'overtime' || joined) return;
+    joined = true;
+    hideLobby();
+    onJoinCallback?.(room);
   });
 }
 

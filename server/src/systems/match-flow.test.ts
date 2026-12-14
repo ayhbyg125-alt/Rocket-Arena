@@ -6,6 +6,7 @@ import {
   createTerminalResult,
 } from '@rocket-arena/shared';
 import {
+  beginFreePlay,
   beginGoalReset,
   beginInitialCountdown,
   beginOvertimeCountdown,
@@ -49,6 +50,23 @@ test('Quick and Custom configs share confirmed rules and derive 120 reset steps'
   assert.equal(custom.goalResetSteps, 120);
   assert.ok(Object.isFrozen(quick));
   assert.ok(Object.isFrozen(custom));
+});
+
+test('training enters unscored, untimed free play directly from waiting', () => {
+  const config = createMatchFlowConfig('training');
+  const waiting = createWaitingMatchFlowState(config);
+  const freeplay = beginFreePlay(waiting, config);
+  const nextStep = reduceMatchFlowStep(freeplay, config);
+
+  assert.equal(freeplay.phase, 'overtime');
+  assert.equal(freeplay.kickoffEpoch, 1);
+  assert.equal(freeplay.blueScore, 0);
+  assert.equal(freeplay.orangeScore, 0);
+  assert.equal(freeplay.regulationStepsRemaining, 0);
+  assert.equal(nextStep.state, freeplay);
+  assert.equal(nextStep.gates.controlsEnabled, true);
+  assert.equal(nextStep.gates.physicsEnabled, true);
+  assert.throws(() => beginFreePlay(freeplay, config), /Waiting_State/);
 });
 
 // Validates: Requirements 13.1-13.3, 13.5-13.8, 18.22

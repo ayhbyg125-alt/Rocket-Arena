@@ -216,6 +216,45 @@ test('inversion is off by default and each air axis flips independently', () => 
   assert.equal(allFlipped.yaw, -1);
 });
 
+test('virtual joystick input drives, steers, pitches, and captures action edges', () => {
+  const controller = new InputController();
+  controller.setGamepad({
+    stickX: 0.6,
+    stickY: 0.8,
+    throttle: 0.8,
+    jump: true,
+    boost: true,
+    powerslide: false,
+    camera: true,
+    rollLeft: false,
+    rollRight: false,
+  });
+
+  const pressed = controller.getPayload();
+  assert.equal(pressed.throttle, 0.8);
+  assert.equal(pressed.steer, -0.6);
+  assert.equal(pressed.pitch, 0.8);
+  assert.equal(pressed.jumpHeld, true);
+  assert.equal(pressed.boostHeld, true);
+  assert.equal(pressed.jumpSequence, 1);
+  assert.equal(pressed.cameraToggleSequence, 1);
+
+  controller.setGamepad({
+    stickX: 0,
+    stickY: 0,
+    throttle: 0,
+    jump: false,
+    boost: false,
+    powerslide: false,
+    camera: false,
+    rollLeft: false,
+    rollRight: false,
+  });
+  assert.equal(controller.getPayload().jumpHeld, false);
+  assert.equal(controller.getPayload().jumpSequence, 1);
+  assert.equal(controller.getPayload().cameraToggleSequence, 1);
+});
+
 test('inverting the air axes never touches driving or steering on the ground', () => {
   const controller = new InputController();
   controller.setAxisInversion({ pitch: true, roll: true, airYaw: true });
