@@ -19,7 +19,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" /></a>
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6.svg" />
-  <img alt="Tests: 386 passing" src="https://img.shields.io/badge/tests-386%20passing-brightgreen.svg" />
+  <img alt="Tests: 387 passing" src="https://img.shields.io/badge/tests-387%20passing-brightgreen.svg" />
   <img alt="Node 22 or newer" src="https://img.shields.io/badge/node-%E2%89%A522-339933.svg" />
   <a href="https://rocket-arena.endpx.cloud/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-orange.svg" /></a>
 </p>
@@ -38,8 +38,8 @@
 | Driving | Authoritative Rapier driving, jumps and flips, and full-surface driving across the walls, corners, ceiling transitions, and ceiling |
 | Boost | 24 authoritative pads, `6` Large granting `100` and `18` Small granting `12`, with authoritative cooldowns |
 | Presentation | Metric arena and goals, deterministic kickoff slots, Ball and Car cameras, accessible HUD, procedural audio, touchscreen controls, lobby, and an `Esc` match menu |
-| Freeplay | Solo, untimed practice with no scoring; the ball and arena remain active |
-| Validation | 386 unit, property, and integration tests, seven Rapier harnesses, and physics benches with recorded measurements |
+| Freeplay | Local, untimed practice with no server or scoring; the ball and arena remain active |
+| Validation | 387 unit, property, and integration tests, seven Rapier harnesses, and physics benches with recorded measurements |
 | Roadmap | Proximity-sensitive kickoff selection and demolition, both tracked under [Roadmap](#roadmap) |
 
 ## Why Rocket Arena
@@ -73,9 +73,10 @@ Two teams drive physics-controlled cars in a closed arena and knock a ball into 
 
 ### Freeplay
 
-Freeplay creates a private solo room and drops straight into the arena. There is
-no countdown, clock, score, or match-ending goal; practice driving, jumping,
-boosting, and ball touches without waiting for other players.
+Offline Freeplay runs its physics locally in the browser and does not connect to
+a game server. There is no countdown, clock, score, or match-ending goal;
+practice driving, jumping, boosting, and ball touches at any time. Quick Match
+and Custom Rooms still need an online game server.
 
 ### Custom Room
 
@@ -113,7 +114,7 @@ At the hard cutoff, unequal examples such as `5-4`, `5-3`, and `6-5` award the l
 
 ### Play the hosted build
 
-A live instance runs at **[rocket-arena.endpx.cloud](https://rocket-arena.endpx.cloud/)**. Choose **Freeplay** to practice solo or create a **Custom** room and share its code to play with someone else.
+A live instance runs at **[rocket-arena.endpx.cloud](https://rocket-arena.endpx.cloud/)**. Choose **Offline Freeplay** to practice solo without a server, or create a **Custom** room and share its code to play with someone else.
 
 ### Run it locally
 

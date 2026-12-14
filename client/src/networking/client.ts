@@ -1,5 +1,6 @@
 import { Client, type Room } from 'colyseus.js';
 import { GameState, type RoomMode } from '@rocket-arena/shared';
+import type { OfflineFreeplayRoom } from '../offline/offline-freeplay.js';
 
 type GameRoom = Room<GameState>;
 type RoomObserver = (room: GameRoom | null) => void;
@@ -85,6 +86,15 @@ export class RoomConnectionManager {
 
 let client: Client | null = null;
 let connectionManager: RoomConnectionManager | null = null;
+let offlineRoom: OfflineFreeplayRoom | null = null;
+
+export function setOfflineRoom(room: OfflineFreeplayRoom | null): void {
+  offlineRoom = room;
+}
+
+export function getOfflineRoom(): OfflineFreeplayRoom | null {
+  return offlineRoom;
+}
 
 function exposeDebugRoom(nextRoom: GameRoom | null): void {
   if (typeof window === 'undefined') return;
@@ -149,6 +159,6 @@ export function getJoinedRoomMode(joinedRoom: GameRoom): RoomMode {
   return getConnectionManager().getJoinedRoomMode(joinedRoom);
 }
 
-export function getRoom(): GameRoom | null {
-  return getConnectionManager().getRoom();
+export function getRoom(): GameRoom | OfflineFreeplayRoom | null {
+  return offlineRoom ?? getConnectionManager().getRoom();
 }

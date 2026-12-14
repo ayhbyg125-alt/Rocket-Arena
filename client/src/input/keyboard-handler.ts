@@ -1,4 +1,3 @@
-import type { Room } from 'colyseus.js';
 import type { InputCommandV2, InputPayload } from '@rocket-arena/shared';
 import {
   InputController,
@@ -6,10 +5,11 @@ import {
   isEditableTarget,
   sampleFromGamepad,
   type AxisInversion,
+  type InputSink,
 } from './input-controller.js';
 
 const controller = new InputController();
-let activeRoom: Room | null = null;
+let activeRoom: InputSink | null = null;
 let inputSuspended = false;
 let touchInput: ReturnType<typeof sampleFromGamepad> = NEUTRAL_GAMEPAD;
 
@@ -131,7 +131,7 @@ function pollGamepad(): void {
 }
 
 /** Send current input when changed, on room entry, or on the input heartbeat. */
-export function sendInput(room: Room | null): void {
+export function sendInput(room: InputSink | null): void {
   pollGamepad();
   if (!room) {
     activeRoom = null;
