@@ -33,6 +33,15 @@ export class RoomConnectionManager {
     return joinedRoom;
   }
 
+  async createTrainingRoom(name?: string): Promise<GameRoom> {
+    const joinedRoom = this.ownRoom(
+      await this.client.create<GameState>('training', { name: name || 'Player' }),
+      'training',
+    );
+    console.log(`[Net] Joined freeplay room: ${joinedRoom.id}`);
+    return joinedRoom;
+  }
+
   async joinCustomRoom(code: string, name?: string): Promise<GameRoom> {
     const rooms = await this.client.getAvailableRooms('custom');
     const target = rooms.find((candidate) => candidate.metadata?.code === code.toUpperCase());
@@ -126,6 +135,10 @@ export function joinArena(name?: string): Promise<GameRoom> {
 
 export function createCustomRoom(name?: string): Promise<GameRoom> {
   return getConnectionManager().createCustomRoom(name);
+}
+
+export function createTrainingRoom(name?: string): Promise<GameRoom> {
+  return getConnectionManager().createTrainingRoom(name);
 }
 
 export function joinCustomRoom(code: string, name?: string): Promise<GameRoom> {

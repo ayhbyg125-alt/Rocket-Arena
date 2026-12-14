@@ -198,6 +198,7 @@ export function formatHudClock(seconds: number): string {
 }
 
 function phaseLabelFor(snapshot: HudSnapshotInput): string {
+  if (snapshot.roomMode === 'training') return 'FREEPLAY';
   switch (snapshot.phase) {
     case 'waiting':
       return 'WAITING FOR PLAYERS';
@@ -218,6 +219,9 @@ function phaseLabelFor(snapshot: HudSnapshotInput): string {
 }
 
 function clockFor(snapshot: HudSnapshotInput): HudClockModel {
+  if (snapshot.roomMode === 'training') {
+    return { text: '∞', ariaLabel: 'Freeplay, no time limit', urgent: false };
+  }
   if (snapshot.phase === 'overtime') {
     return { text: 'OT', ariaLabel: 'Overtime, sudden death', urgent: false };
   }

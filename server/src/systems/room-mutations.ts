@@ -417,15 +417,19 @@ function stateValidationError(
     if (state.hostSessionId !== null || hostCount !== 0) {
       return reject('invalid-roster', 'Quick Match cannot contain Host metadata.');
     }
-  } else if (occupancy.total === 0) {
-    if (state.hostSessionId !== null || hostCount !== 0) {
-      return reject('invalid-roster', 'An empty Custom Room cannot contain Host metadata.');
+  } else if (policy.mode === 'custom') {
+    if (occupancy.total === 0) {
+      if (state.hostSessionId !== null || hostCount !== 0) {
+        return reject('invalid-roster', 'An empty Custom Room cannot contain Host metadata.');
+      }
+    } else {
+      const host = state.hostSessionId === null ? undefined : state.roster.get(state.hostSessionId);
+      if (host === undefined || hostCount !== 1 || !host.isHost) {
+        return reject('invalid-roster', 'A non-empty Custom Room must have exactly one represented Host.');
+      }
     }
-  } else {
-    const host = state.hostSessionId === null ? undefined : state.roster.get(state.hostSessionId);
-    if (host === undefined || hostCount !== 1 || !host.isHost) {
-      return reject('invalid-roster', 'A non-empty Custom Room must have exactly one represented Host.');
-    }
+  } else if (state.hostSessionId !== null || hostCount !== 0) {
+    return reject('invalid-roster', 'Training rooms cannot contain Host metadata.');
   }
 
   if (state.cars.size !== state.roster.size || state.inputs.size !== state.roster.size) {

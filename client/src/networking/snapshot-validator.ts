@@ -588,7 +588,11 @@ function failure(error: unknown): SnapshotValidationResult {
 }
 
 function validateContext(context: SnapshotValidationContext): void {
-  if (context.roomMode !== 'quick' && context.roomMode !== 'custom') {
+  if (
+    context.roomMode !== 'quick'
+    && context.roomMode !== 'custom'
+    && context.roomMode !== 'training'
+  ) {
     fail(
       'room-mode-mismatch',
       'context.roomMode',

@@ -8,11 +8,11 @@ web
 
 ## Users
 
-Desktop players who want a short, immediately readable competitive car-ball match with friends or other local browser clients.
+Desktop and touchscreen players who want an immediately readable car-ball game, either in competitive matches or solo practice.
 
 ## Product Purpose
 
-Rocket Arena is a browser-based 2v2 multiplayer car-ball game. Success means players can enter a room quickly, understand team and match state at a glance, and experience responsive, authoritative driving and ball impacts through a complete timed match.
+Rocket Arena is a browser-based multiplayer car-ball game with competitive matches and solo freeplay. Success means players can enter a room quickly, understand the game state at a glance, and experience responsive, authoritative driving and ball impacts.
 
 ## Positioning
 
@@ -20,14 +20,16 @@ The entire playable experience is delivered as a text-reviewable web project: au
 
 ## Operating Context
 
-Players use a desktop keyboard, join through Quick Match or a six-character Custom Room code, and play in one or more browser windows against a single local server process.
+Players use desktop keyboard/gamepad or touchscreen controls. Competitive players join through Quick Match or a six-character Custom Room code; solo players can start Freeplay. All play runs through the authoritative server.
 
 ## Capabilities and Constraints
 
-- Two fixed teams of two, five-minute matches, and golden-goal overtime.
+- Two teams, with Quick Match at 3v3 and Custom Rooms up to 4v4; competitive matches last five minutes with golden-goal overtime.
 - Cars accelerate, brake, steer, jump, boost, and receive airborne control.
 - The server owns all physics; clients send input and render synchronized state.
-- No accounts, persistence, database, authentication, mobile controls, skill rating, bot fill, or horizontal scaling.
+- No accounts, persistence, database, authentication, skill rating, bot fill, or horizontal scaling.
+- Touchscreen devices receive an on-screen virtual joystick and gameplay buttons; desktop keyboard and gamepad controls remain supported.
+- Freeplay is a private solo room with no clock, score, or match-ending goals.
 - Visuals use Three.js procedural geometry and materials only. No imported models, image textures, fetched resources, or external runtime assets.
 - Physical car, ball, arena, and goal dimensions remain the authoritative visual scale.
 

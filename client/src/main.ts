@@ -26,6 +26,7 @@ import {
   getCurrentInputCommandV2,
   sendInput,
 } from './input/keyboard-handler.js';
+import { createTouchControls, setTouchControlsActive } from './input/touch-controls.js';
 import { createHUD, destroyHUD, resetHUD, updateHUD } from './hud/hud.js';
 import {
   projectBallIndicator,
@@ -57,6 +58,7 @@ scene.add(ballFieldMarker.object);
 const boostPads = createBoostPadVisuals(resolveBoostPadDescriptors());
 scene.add(boostPads.object);
 createHUD();
+createTouchControls();
 initializeAudio();
 
 /** Client-only presentation toggle owned by the settings panel. */
@@ -66,6 +68,7 @@ createPauseMenu({
   isInMatch: () => getRoom() !== null,
   returnToLobby: () => {
     getRoom()?.leave();
+    setTouchControlsActive(false);
     showLobby();
   },
   applyBallMarkerVisible: (visible) => {
@@ -75,6 +78,7 @@ createPauseMenu({
 });
 
 let gameEnded = false;
+let touchControlsAreActive = false;
 let previousFrameTime = performance.now() / 1000;
 
 /** Indicator centres stay clear of the protected central region of the view. */
@@ -126,6 +130,10 @@ function animate(): void {
   // known to be spent, which draws every pad available.
   boostPads.update(time, acceptedSnapshotStore.getSnapshot()?.boostPadCooldowns);
   const room = getRoom();
+  if (touchControlsAreActive !== (room !== null)) {
+    touchControlsAreActive = room !== null;
+    setTouchControlsActive(touchControlsAreActive);
+  }
   sendInput(room);
 
   if (room) {

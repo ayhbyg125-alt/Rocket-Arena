@@ -41,9 +41,9 @@ const CUSTOM_POLICY = Object.freeze({
  * Free roam for one player. The seat count is the policy, so the transport and
  * every capacity predicate agree that a second identity can never be admitted.
  *
- * `host-request` is reused rather than given a rule of its own: the sole
- * occupant is the room's Host, and the host-request branch of the start gate
- * already accepts a roster of one, so training needs no new start semantics.
+ * The capacity-valid one-seat roster starts automatically in the authoritative
+ * core as soon as its world is ready. `host-request` keeps the shared policy's
+ * one-or-more seat predicate, but training never accepts a client start request.
  * Waiting-team switches are pointless with a single seat.
  */
 const TRAINING_POLICY = Object.freeze({

@@ -170,6 +170,23 @@ test('terminal, cutoff, and overtime transitions announce their composite outcom
   assert.equal(overtime.phaseLabel, 'SUDDEN DEATH');
 });
 
+test('training HUD presents freeplay as untimed rather than sudden-death overtime', () => {
+  const view = new HudModel().project(
+    snapshot({
+      phase: 'overtime',
+      roomMode: 'training',
+      totalCapacity: 1,
+      teamCapacity: 1,
+      cars: [{ sessionId: LOCAL_ID, team: 'blue', boost: 100 }],
+    }),
+    local(),
+  );
+
+  assert.equal(view.phaseLabel, 'FREEPLAY');
+  assert.equal(view.clock.text, '∞');
+  assert.equal(view.clock.ariaLabel, 'Freeplay, no time limit');
+});
+
 test('missing optional transition detail degrades to the stable phase display', () => {
   const model = new HudModel();
   const view = model.project(

@@ -159,7 +159,7 @@ const FROZEN_KICKOFF_GATES: Readonly<MatchFlowStepGates> = Object.freeze({
 });
 
 function assertRoomMode(mode: RoomMode): void {
-  if (mode !== 'quick' && mode !== 'custom') {
+  if (mode !== 'quick' && mode !== 'custom' && mode !== 'training') {
     throw new TypeError(`Invalid room mode: ${String(mode)}.`);
   }
 }

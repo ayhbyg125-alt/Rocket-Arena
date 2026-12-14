@@ -452,6 +452,45 @@ test('validated step projection is retained and publication reads never re-proje
   core.dispose();
 });
 
+test('training starts the sole joined player in endless free play automatically', async () => {
+  const world = makeWorld();
+  const core = makeCore(world, {
+    mode: 'training',
+    policy: ROOM_POLICIES.training,
+    initializeWorld: () => ({
+      ...makeBundle(world),
+      extractMatchFlowInput: () => ({ validGoal: { scoringTeam: 'blue' } }),
+    }),
+  });
+  await core.initialize();
+
+  const joined = core.queueMutation({
+    kind: 'join',
+    sessionId: 'practice-player',
+    name: 'Practice Player',
+  });
+  const frame = core.advanceSimulation(1000 / 60);
+  const result = await joined;
+
+  assert.equal(frame.executedFixedSteps, 1);
+  assert.equal(result.ok, true, result.ok ? undefined : result.message);
+  const started = core.projectAuthoritativeState();
+  assert.ok(started);
+  assert.equal(started.phase, 'overtime');
+  assert.equal(started.kickoffEpoch, 1);
+  assert.equal(started.blueScore, 0);
+  assert.equal(started.orangeScore, 0);
+  assert.equal(started.cars.length, 1);
+  assert.equal(started.cars[0]?.isHost, false);
+
+  core.advanceSimulation(1000 / 60);
+  const continued = core.projectAuthoritativeState();
+  assert.ok(continued);
+  assert.equal(continued.phase, 'overtime');
+  assert.equal(continued.blueScore, 0);
+  assert.equal(continued.orangeScore, 0);
+});
+
 // Validates: Requirements 1.4-1.7, 2.8, 2.10
 
 test('invalid world initialization rejects queued mutations, becomes fatal, and disposes the detached candidate once', async () => {

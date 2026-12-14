@@ -19,7 +19,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" /></a>
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6.svg" />
-  <img alt="Tests: 382 passing" src="https://img.shields.io/badge/tests-382%20passing-brightgreen.svg" />
+  <img alt="Tests: 386 passing" src="https://img.shields.io/badge/tests-386%20passing-brightgreen.svg" />
   <img alt="Node 22 or newer" src="https://img.shields.io/badge/node-%E2%89%A522-339933.svg" />
   <a href="https://rocket-arena.endpx.cloud/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-orange.svg" /></a>
 </p>
@@ -37,8 +37,9 @@
 | Transport | Versioned, validated snapshots carrying as many as eight unique cars |
 | Driving | Authoritative Rapier driving, jumps and flips, and full-surface driving across the walls, corners, ceiling transitions, and ceiling |
 | Boost | 24 authoritative pads, `6` Large granting `100` and `18` Small granting `12`, with authoritative cooldowns |
-| Presentation | Metric arena and goals, deterministic kickoff slots, Ball and Car cameras, accessible HUD, procedural audio, lobby, and an `Esc` match menu |
-| Validation | 382 unit, property, and integration tests, seven Rapier harnesses, and physics benches with recorded measurements |
+| Presentation | Metric arena and goals, deterministic kickoff slots, Ball and Car cameras, accessible HUD, procedural audio, touchscreen controls, lobby, and an `Esc` match menu |
+| Freeplay | Solo, untimed practice with no scoring; the ball and arena remain active |
+| Validation | 386 unit, property, and integration tests, seven Rapier harnesses, and physics benches with recorded measurements |
 | Roadmap | Proximity-sensitive kickoff selection and demolition, both tracked under [Roadmap](#roadmap) |
 
 ## Why Rocket Arena
@@ -70,6 +71,12 @@ Two teams drive physics-controlled cars in a closed arena and knock a ball into 
 - The kickoff countdown starts only when the room reaches a complete 3v3 roster.
 - A pre-match disconnect cancels the countdown; restoring 3v3 starts a fresh countdown.
 
+### Freeplay
+
+Freeplay creates a private solo room and drops straight into the arena. There is
+no countdown, clock, score, or match-ending goal; practice driving, jumping,
+boosting, and ball touches without waiting for other players.
+
 ### Custom Room
 
 - Up to **8 human players**.
@@ -79,7 +86,7 @@ Two teams drive physics-controlled cars in a closed arena and knock a ball into 
 - Only the Host can start a capacity-valid roster.
 - Host succession follows stable join order.
 
-Both modes place cars from the same deterministic kickoff-slot table, which defines four canonical slots per team and mirrors Orange from Blue exactly; Quick Match uses three of them. Room mode changes capacity and start policy, not the win condition.
+Competitive rooms place cars from the same deterministic kickoff-slot table, which defines four canonical slots per team and mirrors Orange from Blue exactly; Quick Match uses three of them. Room mode changes capacity and start policy, not the competitive win condition.
 
 ## Match Rules
 
@@ -106,14 +113,14 @@ At the hard cutoff, unequal examples such as `5-4`, `5-3`, and `6-5` award the l
 
 ### Play the hosted build
 
-A live instance runs at **[rocket-arena.endpx.cloud](https://rocket-arena.endpx.cloud/)**. There is nothing to install: open it, choose **Custom**, create a room, and press **Start Match**. Share the room code to play with someone else.
+A live instance runs at **[rocket-arena.endpx.cloud](https://rocket-arena.endpx.cloud/)**. Choose **Freeplay** to practice solo or create a **Custom** room and share its code to play with someone else.
 
 ### Run it locally
 
 Prerequisites:
 
 - Node.js 22 or newer, with npm
-- A desktop browser with WebGL and WebSocket support
+- A browser with WebGL and WebSocket support; desktop keyboard/gamepad or touchscreen
 
 ```bash
 git clone https://github.com/EndPx/Rocket-Arena.git
@@ -127,11 +134,15 @@ This launches:
 - Colyseus server: `ws://localhost:2567`
 - Vite client: `http://localhost:3000`
 
-One browser tab is enough to get on the pitch: choose **Custom**, create a room, and press **Start Match**, because a Custom Room's Host can start any capacity-valid roster including a roster of one. Open a tab per additional player to fill a room, up to eight. Quick Match deliberately does not start until a complete 3v3 roster is present, so it needs six tabs to see a kickoff.
+One browser tab is enough to get on the pitch: choose **Freeplay** for immediate solo practice, or choose **Custom**, create a room, and press **Start Match**. Open a tab per additional player to fill a Custom Room, up to eight. Quick Match deliberately does not start until a complete 3v3 roster is present, so it needs six tabs to see a kickoff.
 
 If PowerShell reports that `concurrently` is not recognized, run `npm install` from the repository root before retrying `npm run dev`.
 
 ## Controls
+
+On touch devices, the on-screen joystick steers and accelerates/reverses. Use
+the buttons for jump, boost, powerslide, and ball camera; the menu button opens
+the in-match menu. Keyboard and standard gamepad controls remain available.
 
 | Key | Action |
 |-----|--------|
@@ -298,7 +309,7 @@ Validation is layered, and every layer is runnable:
 
 ```bash
 npm run typecheck     # tsc -b across shared, server, and client
-npm test              # 382 unit, property, and integration tests
+npm test              # 386 unit, property, and integration tests
 npm run test:physics  # seven Rapier harnesses
 npm run build         # server and client production builds
 ```
