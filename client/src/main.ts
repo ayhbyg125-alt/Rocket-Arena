@@ -1,7 +1,7 @@
 /**
  * Rocket Arena — Client Entry Point
  *
- * Bootstraps renderer, connects to server, and presents synchronized entities.
+ * Bootstraps the renderer, local Freeplay, and synchronized online entities.
  */
 
 import {
@@ -14,6 +14,7 @@ import { createArena } from './renderer/arena.js';
 import { createBallFieldMarker } from './renderer/ball-field-marker.js';
 import { createBoostPadVisuals } from './renderer/boost-pads.js';
 import { getRoom } from './networking/client.js';
+import { isOfflineFreeplayRoom } from './offline/offline-types.js';
 import { acceptedSnapshotStore } from './networking/accepted-snapshot-store.js';
 import {
   getBallMesh,
@@ -44,7 +45,6 @@ import {
 } from './renderer/camera-controller.js';
 import { updateEntityEffects } from './renderer/entity-effects.js';
 import { initializeAudio, updateAudio } from './audio/audio-manager.js';
-import type { Room } from 'colyseus.js';
 
 const app = document.getElementById('app')!;
 const { renderer, scene, camera } = initScene(app);
@@ -110,8 +110,8 @@ function projectOffscreenBall(ball: PresentedBall | null): BallIndicatorProjecti
 
 setOrbitMode();
 
-createLobby((room: Room) => {
-  createDevPanel(room);
+createLobby((room) => {
+  if (!isOfflineFreeplayRoom(room)) createDevPanel(room);
   gameEnded = false;
   beginGameplayCameraSession(getCurrentInputCommandV2().cameraToggleSequence);
   console.log('[Rocket Arena] Connected and playing');
@@ -130,6 +130,7 @@ function animate(): void {
   // known to be spent, which draws every pad available.
   boostPads.update(time, acceptedSnapshotStore.getSnapshot()?.boostPadCooldowns);
   const room = getRoom();
+  if (isOfflineFreeplayRoom(room)) room.update(deltaSeconds * 1000);
   if (touchControlsAreActive !== (room !== null)) {
     touchControlsAreActive = room !== null;
     setTouchControlsActive(touchControlsAreActive);
@@ -172,7 +173,7 @@ function animate(): void {
       nowMs: frameNowMs,
     });
 
-    if (!gameEnded && state?.phase === 'ended') {
+    if (!gameEnded && state?.phase === 'ended' && !isOfflineFreeplayRoom(room)) {
       gameEnded = true;
       setTimeout(() => showGameOver(room), 2000);
     }
@@ -197,6 +198,8 @@ function animate(): void {
 }
 
 const disposeClient = (): void => {
+  const activeRoom = getRoom();
+  if (isOfflineFreeplayRoom(activeRoom)) activeRoom.leave();
   destroyPauseMenu();
   boostPads.dispose();
   ballFieldMarker.dispose();

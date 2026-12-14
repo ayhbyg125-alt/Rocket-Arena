@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@rocket-arena/shared": "*",
+    "@dimforge/rapier3d-compat": "^0.14.0",
     "colyseus.js": "^0.15.28",
     "three": "^0.170.0"
   },

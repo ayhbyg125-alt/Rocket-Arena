@@ -2,11 +2,12 @@ import {
   joinArena,
   createCustomRoom,
   joinCustomRoom,
-  createTrainingRoom,
   getClient,
   getJoinedRoomMode,
+  getOfflineRoom,
+  setOfflineRoom,
 } from '../networking/client.js';
-import { setupStateListener } from '../networking/state-listener.js';
+import { setupStateListener, type SnapshotStateRoom } from '../networking/state-listener.js';
 import { acceptedSnapshotStore } from '../networking/accepted-snapshot-store.js';
 import type { DomainSnapshot } from '../networking/snapshot-validator.js';
 import type { Room } from 'colyseus.js';
@@ -20,17 +21,20 @@ import {
   ROOM_CODE_ALPHABET,
 } from './lobby-input.js';
 import { createAcceptedLobbyView } from './lobby-state.js';
+import type { OfflineFreeplayRoom } from '../offline/offline-freeplay.js';
 
 const PLAYER_NAME_STORAGE_KEY = 'rocket-arena-name';
 
 let lobbyEl: HTMLElement;
-let onJoinCallback: ((room: Room) => void) | null = null;
-let currentRoom: Room | null = null;
+type LobbyRoom = Room | OfflineFreeplayRoom;
+
+let onJoinCallback: ((room: LobbyRoom) => void) | null = null;
+let currentRoom: LobbyRoom | null = null;
 let scene: THREE.Scene | null = null;
 let currentPlayerName = 'Player';
 let stopAcceptedLobbyUpdates: (() => void) | null = null;
 
-export function createLobby(onJoin: (room: Room) => void, sceneRef: THREE.Scene): void {
+export function createLobby(onJoin: (room: LobbyRoom) => void, sceneRef: THREE.Scene): void {
   onJoinCallback = onJoin;
   scene = sceneRef;
   currentPlayerName = getSavedName();
@@ -89,7 +93,7 @@ function showMainMenu(): void {
           aria-describedby="lobby-status"
         >
         <button id="lobby-quick" class="btn-primary" type="button">Quick Match</button>
-        <button id="lobby-freeplay" class="btn-accent" type="button">Freeplay</button>
+        <button id="lobby-freeplay" class="btn-accent" type="button">Offline Freeplay</button>
         <button id="lobby-custom-toggle" class="btn-secondary" type="button">Custom Room</button>
       </div>
       <p class="lobby-status" id="lobby-status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -207,12 +211,17 @@ async function handleFreeplay(): Promise<void> {
 
   const actions = document.getElementById('lobby-main-actions')!;
   const status = document.getElementById('lobby-status')!;
-  setStatus(status, 'Starting freeplay...');
+  setStatus(status, 'Starting offline Freeplay...');
   setActionPending(actions, button, true, 'Starting...');
   try {
-    const room = await createTrainingRoom(getPlayerName());
+    const { OfflineFreeplayRoom } = await import('../offline/offline-freeplay.js');
+    const room = await OfflineFreeplayRoom.create(getPlayerName());
+    setOfflineRoom(room);
+    room.onLeave(() => {
+      if (getOfflineRoom() === room) setOfflineRoom(null);
+    });
     currentRoom = room;
-    if (scene) setupStateListener(room, scene, { roomMode: getJoinedRoomMode(room) });
+    if (scene) setupStateListener(room, scene, { roomMode: 'training' });
     showTrainingRoom(room);
   } catch (error: unknown) {
     setStatus(status, `Error: ${getErrorMessage(error, 'Could not start freeplay')}`, true);
@@ -294,7 +303,7 @@ function clearAcceptedLobbyUpdates(): void {
 }
 
 function observeAcceptedRoom(
-  room: Room,
+  room: SnapshotStateRoom,
   onSnapshot: (snapshot: Readonly<DomainSnapshot>) => void,
 ): void {
   clearAcceptedLobbyUpdates();
@@ -362,11 +371,11 @@ function showWaitingRoom(room: Room): void {
   });
 }
 
-function showTrainingRoom(room: Room): void {
+function showTrainingRoom(room: LobbyRoom): void {
   clearAcceptedLobbyUpdates();
   lobbyEl.innerHTML = `
     <div class="lobby-card waiting-card">
-      <h2>Freeplay</h2>
+      <h2>Offline Freeplay</h2>
       <p class="waiting-text" id="waiting-text">Preparing your arena...</p>
       <button class="btn-danger" id="leave-room" type="button">Leave Freeplay</button>
       <p class="lobby-status" id="lobby-status" role="status" aria-live="polite" aria-atomic="true"></p>

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { Room } from 'colyseus.js';
 import type { CountdownKind, MatchPhase, RoomMode, Team } from '@rocket-arena/shared';
 import { createCarMesh, getCarVisualRig, type CarVisualRig } from '../renderer/car.js';
 import { createBallMesh, getBallVisualRig } from '../renderer/ball.js';
@@ -81,6 +80,12 @@ export interface StateListenerOptions {
   readonly ballMeshFactory?: () => THREE.Group;
   /** Test seam for deterministic arrival-time and interpolation assertions. */
   readonly clock?: () => number;
+}
+
+export interface SnapshotStateRoom {
+  readonly sessionId: string;
+  onMessage(type: string, callback: (payload: unknown) => void): unknown;
+  onLeave(callback: (code?: number, reason?: string) => void): unknown;
 }
 
 export interface RuntimeInterpolationStats extends InterpolationStats {
@@ -589,7 +594,7 @@ function requireRoomMode(explicitMode: RoomMode | undefined): RoomMode {
  * one synchronous transaction.
  */
 export function setupStateListener(
-  room: Room,
+  room: SnapshotStateRoom,
   scene: THREE.Scene,
   options: StateListenerOptions = {},
 ): void {
