@@ -6,7 +6,7 @@ import {
 import { setTouchInput } from './keyboard-handler.js';
 
 const TOUCH_STYLE_ID = 'rocket-arena-touch-controls-styles';
-const BUTTON_ACTIONS = ['jump', 'boost', 'powerslide', 'camera'] as const;
+const BUTTON_ACTIONS = ['drive', 'reverse', 'jump', 'boost', 'powerslide', 'camera'] as const;
 type ButtonAction = (typeof BUTTON_ACTIONS)[number];
 
 let controlsEl: HTMLElement | null = null;
@@ -16,6 +16,16 @@ let stickX = 0;
 let stickY = 0;
 const heldPointers = new Map<ButtonAction, Set<number>>();
 
+export function resolveTouchThrottle(
+  joystickY: number,
+  driveHeld: boolean,
+  reverseHeld: boolean,
+): number {
+  if (driveHeld) return 1;
+  if (reverseHeld) return -1;
+  return applyDeadzone(joystickY);
+}
+
 function isTouchDevice(): boolean {
   return navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
 }
@@ -24,7 +34,11 @@ function publishInput(): void {
   const sample: GamepadSample = Object.freeze({
     stickX: applyDeadzone(stickX),
     stickY: applyDeadzone(stickY),
-    throttle: applyDeadzone(stickY),
+    throttle: resolveTouchThrottle(
+      stickY,
+      (heldPointers.get('drive')?.size ?? 0) > 0,
+      (heldPointers.get('reverse')?.size ?? 0) > 0,
+    ),
     jump: (heldPointers.get('jump')?.size ?? 0) > 0,
     boost: (heldPointers.get('boost')?.size ?? 0) > 0,
     powerslide: (heldPointers.get('powerslide')?.size ?? 0) > 0,
@@ -116,10 +130,10 @@ export function createTouchControls(): void {
     .touch-actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(64px, 76px));
-      grid-template-rows: repeat(2, 58px);
+      grid-template-rows: repeat(3, 54px);
       align-items: end;
-      margin-bottom: 82px;
-      gap: 9px;
+      margin-bottom: 74px;
+      gap: 7px;
       pointer-events: none;
     }
     .touch-action, .touch-menu {
@@ -138,6 +152,8 @@ export function createTouchControls(): void {
     .touch-action:active { background: rgba(59,141,255,.85); }
     .touch-action[data-action="jump"] { border-color: #6ea8ff; }
     .touch-action[data-action="boost"] { border-color: #ffd05a; }
+    .touch-action[data-action="drive"] { border-color: #65d68a; }
+    .touch-action[data-action="reverse"] { border-color: #ff8878; }
     .touch-menu {
       position: absolute;
       top: max(14px, env(safe-area-inset-top));
@@ -148,8 +164,9 @@ export function createTouchControls(): void {
     }
     @media (orientation: portrait) {
       #touch-controls { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-      .touch-actions { grid-template-columns: repeat(2, 64px); grid-template-rows: repeat(2, 52px); gap: 7px; }
+      .touch-actions { grid-template-columns: repeat(2, 64px); grid-template-rows: repeat(3, 46px); gap: 6px; margin-bottom: 72px; }
       .touch-action { min-width: 60px; min-height: 48px; }
+      .touch-actions .touch-action { min-height: 44px; }
     }
   `;
   document.head.appendChild(style);
@@ -164,6 +181,8 @@ export function createTouchControls(): void {
       <span class="touch-stick-knob"></span>
     </div>
     <div class="touch-actions" aria-label="Game actions">
+      <button class="touch-action" data-action="drive" type="button" aria-label="Drive forward">DRIVE ▲</button>
+      <button class="touch-action" data-action="reverse" type="button" aria-label="Reverse">REVERSE ▼</button>
       <button class="touch-action" data-action="jump" type="button">JUMP</button>
       <button class="touch-action" data-action="boost" type="button">BOOST</button>
       <button class="touch-action" data-action="powerslide" type="button">SLIDE</button>

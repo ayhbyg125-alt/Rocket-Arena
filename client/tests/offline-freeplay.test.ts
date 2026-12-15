@@ -1,43 +1,52 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  INPUT_PROTOCOL_VERSION,
   parseSnapshotEnvelopeV2,
-  type InputCommandV2,
 } from '@rocket-arena/shared';
+import { InputController } from '../src/input/input-controller.js';
+import { resolveTouchThrottle } from '../src/input/touch-controls.js';
 import { OfflineFreeplayRoom } from '../src/offline/offline-freeplay.js';
 
-function command(throttle: number): InputCommandV2 {
-  return {
-    protocolVersion: INPUT_PROTOCOL_VERSION,
-    throttle,
-    steer: 0,
-    pitch: 0,
-    yaw: 0,
-    roll: 0,
-    jumpHeld: false,
-    jumpSequence: 0,
-    boostHeld: false,
-    powerslideHeld: false,
-    cameraToggleSequence: 0,
-  };
-}
+test('touch drive and reverse buttons override the virtual joystick', () => {
+  assert.equal(resolveTouchThrottle(0, true, false), 1);
+  assert.equal(resolveTouchThrottle(0, false, true), -1);
+  assert.equal(resolveTouchThrottle(0.7, false, false), 0.65);
+});
 
-test('offline Freeplay simulates locally and publishes valid training snapshots', async () => {
+test('offline Freeplay accepts keyboard and touch driving and publishes valid snapshots', async () => {
   const room = await OfflineFreeplayRoom.create();
   const snapshots: ReturnType<typeof parseSnapshotEnvelopeV2>[] = [];
   room.onMessage('state-sync', (payload) => {
     snapshots.push(parseSnapshotEnvelopeV2(payload));
   });
 
-  room.send('input', command(1));
-  for (let frame = 0; frame < 90; frame += 1) room.update(1000 / 60);
+  const keyboard = new InputController();
+  keyboard.handleKeyDown('KeyW');
+  keyboard.send(room, 0, true);
+  for (let frame = 0; frame < 60; frame += 1) room.update(1000 / 60);
+  const keyboardPosition = snapshots.at(-1)!.cars[0]!.position[2];
+
+  keyboard.handleKeyUp('KeyW');
+  keyboard.setGamepad({
+    stickX: 0,
+    stickY: 1,
+    throttle: resolveTouchThrottle(0, true, false),
+    jump: false,
+    boost: false,
+    powerslide: false,
+    camera: false,
+    rollLeft: false,
+    rollRight: false,
+  });
+  keyboard.send(room, 1000, true);
+  for (let frame = 0; frame < 60; frame += 1) room.update(1000 / 60);
 
   assert.ok(snapshots.length >= 20);
   const latest = snapshots.at(-1)!;
   assert.equal(latest.roomMode, 'training');
   assert.equal(latest.phase, 'overtime');
-  assert.ok(latest.cars[0]!.position[2] > -6);
+  assert.ok(keyboardPosition > -5, 'W should move the car forward');
+  assert.ok(latest.cars[0]!.position[2] > keyboardPosition + 5, 'touch throttle should move the car');
   assert.ok(latest.ball.position.every(Number.isFinite));
 
   let left = false;
