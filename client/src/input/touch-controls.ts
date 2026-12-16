@@ -14,6 +14,7 @@ let stickEl: HTMLElement | null = null;
 let stickPointerId: number | null = null;
 let stickX = 0;
 let stickY = 0;
+let listenersAttached = false;
 const heldPointers = new Map<ButtonAction, Set<number>>();
 
 export function resolveTouchThrottle(
@@ -27,7 +28,24 @@ export function resolveTouchThrottle(
 }
 
 function isTouchDevice(): boolean {
-  return navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+  if (typeof window === 'undefined') return false;
+  return (
+    navigator.maxTouchPoints > 0 ||
+    'ontouchstart' in window ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(any-pointer: coarse)').matches
+  );
+}
+
+function resetAllTouchInputs(publishNeutral = true): void {
+  stickPointerId = null;
+  stickX = 0;
+  stickY = 0;
+  centerStickKnob();
+  for (const pointers of heldPointers.values()) pointers.clear();
+  if (publishNeutral) {
+    publishInput();
+  }
 }
 
 function publishInput(): void {
@@ -55,14 +73,22 @@ function centerStickKnob(): void {
 }
 
 function releasePointer(pointerId: number): void {
+  let changed = false;
   if (stickPointerId === pointerId) {
     stickPointerId = null;
     stickX = 0;
     stickY = 0;
     centerStickKnob();
+    changed = true;
   }
-  for (const pointers of heldPointers.values()) pointers.delete(pointerId);
-  publishInput();
+  for (const pointers of heldPointers.values()) {
+    if (pointers.delete(pointerId)) {
+      changed = true;
+    }
+  }
+  if (changed) {
+    publishInput();
+  }
 }
 
 function updateStick(event: PointerEvent): void {
@@ -73,8 +99,8 @@ function updateStick(event: PointerEvent): void {
   const dy = event.clientY - (bounds.top + bounds.height / 2);
   const magnitude = Math.hypot(dx, dy);
   const scale = magnitude > radius ? radius / magnitude : 1;
-  stickX = Math.max(-1, Math.min(1, dx * scale / radius));
-  stickY = Math.max(-1, Math.min(1, -dy * scale / radius));
+  stickX = Math.max(-1, Math.min(1, (dx * scale) / radius));
+  stickY = Math.max(-1, Math.min(1, (-dy * scale) / radius));
   const knob = stickEl.querySelector<HTMLElement>('.touch-stick-knob');
   if (knob) {
     knob.style.transform = `translate(calc(-50% + ${stickX * 28}px), calc(-50% + ${-stickY * 28}px))`;
@@ -82,8 +108,42 @@ function updateStick(event: PointerEvent): void {
   publishInput();
 }
 
+function attachGlobalListeners(): void {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerId === stickPointerId) {
+      updateStick(event);
+    }
+  });
+
+  window.addEventListener('pointerup', (event) => {
+    releasePointer(event.pointerId);
+  });
+
+  window.addEventListener('pointercancel', (event) => {
+    releasePointer(event.pointerId);
+  });
+
+  window.addEventListener('blur', () => {
+    resetAllTouchInputs(true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      resetAllTouchInputs(true);
+    }
+  });
+}
+
 export function createTouchControls(): void {
-  if (!isTouchDevice() || controlsEl?.isConnected) return;
+  if (!isTouchDevice()) return;
+
+  if (controlsEl?.isConnected) {
+    attachGlobalListeners();
+    return;
+  }
 
   document.getElementById(TOUCH_STYLE_ID)?.remove();
   const style = document.createElement('style');
@@ -191,51 +251,52 @@ export function createTouchControls(): void {
   `;
   document.body.appendChild(controlsEl);
 
+  heldPointers.clear();
   stickEl = controlsEl.querySelector('.touch-stick');
   stickEl?.addEventListener('pointerdown', (event) => {
     if (stickPointerId !== null) return;
     event.preventDefault();
     stickPointerId = event.pointerId;
-    stickEl?.setPointerCapture(event.pointerId);
+    try {
+      stickEl?.setPointerCapture(event.pointerId);
+    } catch {
+      // Fallback handled by window pointermove/pointerup listeners
+    }
     updateStick(event);
   });
-  stickEl?.addEventListener('pointermove', updateStick);
-  stickEl?.addEventListener('pointerup', (event) => releasePointer(event.pointerId));
-  stickEl?.addEventListener('pointercancel', (event) => releasePointer(event.pointerId));
+  stickEl?.addEventListener('lostpointercapture', (event) => {
+    releasePointer(event.pointerId);
+  });
+
   for (const button of controlsEl.querySelectorAll<HTMLButtonElement>('.touch-action')) {
     const action = button.dataset.action as ButtonAction;
     heldPointers.set(action, new Set());
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
-      button.setPointerCapture(event.pointerId);
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {
+        // Fallback handled by window pointerup/pointercancel listeners
+      }
       heldPointers.get(action)?.add(event.pointerId);
       publishInput();
     });
-    button.addEventListener('pointerup', (event) => releasePointer(event.pointerId));
-    button.addEventListener('pointercancel', (event) => releasePointer(event.pointerId));
-    button.addEventListener('lostpointercapture', (event) => releasePointer(event.pointerId));
+    button.addEventListener('lostpointercapture', (event) => {
+      releasePointer(event.pointerId);
+    });
   }
-  controlsEl.querySelector('.touch-menu')?.addEventListener('click', () => {
+
+  controlsEl.querySelector('.touch-menu')?.addEventListener('pointerup', (event) => {
+    event.preventDefault();
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
   });
-  window.addEventListener('blur', () => {
-    stickPointerId = null;
-    stickX = 0;
-    stickY = 0;
-    centerStickKnob();
-    for (const pointers of heldPointers.values()) pointers.clear();
-    publishInput();
-  });
+
+  attachGlobalListeners();
 }
 
 export function setTouchControlsActive(active: boolean): void {
   controlsEl?.setAttribute('data-active', String(active));
   if (!active) {
-    stickPointerId = null;
-    stickX = 0;
-    stickY = 0;
-    centerStickKnob();
-    for (const pointers of heldPointers.values()) pointers.clear();
+    resetAllTouchInputs(false);
     setTouchInput(NEUTRAL_GAMEPAD);
   }
-}
